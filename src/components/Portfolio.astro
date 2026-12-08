@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import { Image, getImage } from "astro:assets";
 import MobileWorkRing from "./MobileWorkRing.astro";
 import BrandAds from "./BrandAds.astro";
 
@@ -13,7 +13,20 @@ const toSorted = (mods) =>
       src,
     }));
 
-const webImages = toSorted(
+// 預覽與放大圖分開處理，放大時也不直接下載原始 JPG／PNG。
+const optimizeGallery = async (items) => Promise.all(
+  items.map(async (item) => {
+    const full = await getImage({
+      src: item.src,
+      width: Math.min(1600, item.src.width),
+      format: "webp",
+      quality: 80,
+    });
+    return { ...item, fullSrc: full.src };
+  })
+);
+
+const webImages = await optimizeGallery(toSorted(
   import.meta.glob("../assets/works/web/*.{jpg,jpeg,png,webp}", {
     eager: true,
     import: "default",
@@ -22,19 +35,19 @@ const webImages = toSorted(
   ...item,
   title: item.name === "web00-gopeak" ? "網頁設計" : null,
   href: null,
-}));
+})));
 const logoImages = toSorted(
   import.meta.glob("../assets/works/logo/*.{jpg,jpeg,png,webp,svg}", {
     eager: true,
     import: "default",
   })
 );
-const brandImages = toSorted(
+const brandImages = await optimizeGallery(toSorted(
   import.meta.glob("../assets/works/brand-web/*.{jpg,jpeg,png,webp}", {
     eager: true,
     import: "default",
   })
-);
+));
 const videoFiles = toSorted(
   import.meta.glob("../assets/works/video/*.mp4", {
     eager: true,
@@ -98,9 +111,18 @@ const imageCategories = [
     zoomable: false, // 完整顯示、不需放大
   },
 ];
+
+const categoryLinks = [
+  { id: "web", label: "網頁設計" },
+  { id: "figma", label: "手機設計" },
+  { id: "brand-web", label: "品牌網頁設計" },
+  { id: "logo", label: "Logo 設計" },
+  { id: "brand-ads", label: "品牌廣告" },
+  { id: "video", label: "影片" },
+];
 ---
 
-<section id="portfolio" class="mx-auto max-w-[1220px] px-6 pt-12 pb-24">
+<section id="portfolio" class="mx-auto max-w-[1220px] px-6 pt-6 pb-24">
   <div class="mb-12 flex flex-col gap-3">
     <span class="text-sm font-semibold uppercase tracking-wider text-brand-600">
       Portfolio
@@ -111,6 +133,16 @@ const imageCategories = [
     <p class="max-w-2xl text-slate-600">
       網頁介面、手機設計、品牌官網、品牌識別與動態設計。
     </p>
+    <nav aria-label="作品集分類" class="mt-4 hidden flex-wrap gap-3 lg:flex">
+      {categoryLinks.map(({ id, label }) => (
+        <a
+          href={`#${id}`}
+          class="rounded-full border border-brand-200 bg-white px-5 py-2.5 text-sm font-medium text-brand-700 transition-colors hover:border-brand-500 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
   </div>
 
   <div class="flex flex-col gap-20">
@@ -214,13 +246,18 @@ const imageCategories = [
                     <button
                       type="button"
                       class="image-trigger group/img relative block aspect-[4/3] w-full cursor-pointer overflow-hidden bg-gradient-to-br from-brand-50 to-brand-100"
-                      data-image={item.src.src}
+                      data-image={item.fullSrc || item.src.src}
                       aria-label={`放大檢視 ${item.title || `${cat.title} ${i + 1}`}`}
                     >
                       <Image
                         src={item.src}
                         alt={item.title || `${cat.title} ${i + 1}`}
-                        width={cat.id === 'brand-web' ? 800 : undefined}
+                        width={800}
+                        widths={[360, 540, 800]}
+                        sizes="(min-width: 1220px) 375px, (min-width: 1024px) calc((100vw - 96px) / 3), (min-width: 640px) calc((100vw - 72px) / 2), calc(100vw - 48px)"
+                        format="webp"
+                        quality={72}
+                        decoding="async"
                         loading="lazy"
                         class="h-full w-full object-cover object-top transition-transform duration-500 group-hover/img:object-bottom"
                       />
@@ -486,6 +523,10 @@ const imageCategories = [
 </div>
 
 <style>
+  #web, #figma, #brand-web, #logo, #video, :global(#brand-ads) {
+    scroll-margin-top: 96px;
+  }
+
   @media (min-width: 1024px) {
     #image-lightbox[data-fit="viewport"] {
       overflow-y: hidden;
