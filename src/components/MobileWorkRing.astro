@@ -1,0 +1,274 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  items: { img?: ImageMetadata }[];
+}
+
+const { items } = Astro.props;
+const works = items.filter((item) => item.img);
+// Repeat the screenshots to form a continuous ring.
+const cards = works.length
+  ? Array.from({ length: Math.ceil(8 / works.length) }, () => works).flat()
+  : [];
+---
+
+<section class="work-ring" aria-label="手機作品環形展示" data-work-ring>
+  <div class="ring-stage">
+    <div class="ring-tilt">
+      <div class="ring-rotor">
+        {cards.map((work, i) => (
+          <button
+            type="button"
+            class="ring-card image-trigger"
+            data-image={work.img!.src}
+            data-image-fit="viewport"
+            style={`--angle: ${i * 360 / cards.length}deg`}
+            aria-label={`放大檢視手機作品 ${i % works.length + 1}`}
+            aria-hidden={i >= works.length ? "true" : undefined}
+            tabindex={i >= works.length ? -1 : 0}
+          >
+            <Image
+              src={work.img!}
+              alt={i < works.length ? `手機介面設計 ${i + 1}` : ""}
+              widths={[240, 480]}
+              sizes="(min-width: 1024px) 180px, (min-width: 640px) 144px, 120px"
+              loading="lazy"
+              draggable="false"
+              class="ring-image"
+            />
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <div class="ring-footer">
+    <p>拖曳旋轉 · 點擊放大</p>
+    <button type="button" class="ring-toggle" aria-pressed="false">
+      暫停旋轉
+    </button>
+  </div>
+</section>
+
+<style>
+  .work-ring {
+    container-type: inline-size;
+    overflow: hidden;
+    background: transparent;
+    color: var(--color-brand-700);
+  }
+
+  .ring-stage {
+    --card-width: clamp(92px, 27cqw, 144px);
+    --radius: clamp(150px, 43cqw, 240px);
+    position: relative;
+    height: clamp(400px, 105cqw, 540px);
+    perspective: 1000px;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .ring-tilt,
+  .ring-rotor {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .ring-tilt {
+    transform: rotateZ(-28deg) rotateX(var(--tilt-x, -40deg));
+  }
+
+  .ring-rotor {
+    animation: work-orbit 32s linear infinite;
+  }
+
+  .ring-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--card-width);
+    aspect-ratio: 1 / 2;
+    margin-left: calc(var(--card-width) / -2);
+    margin-top: calc(-1 * var(--card-width));
+    overflow: hidden;
+    padding: 0;
+    border: 3px solid white;
+    border-radius: 14px;
+    background: #252523;
+    transform: rotateY(var(--angle)) translateZ(var(--radius));
+    box-shadow: 0 12px 24px #0002;
+    cursor: grab;
+  }
+
+  .ring-card:focus-visible {
+    outline: 3px solid #e6c96e;
+    outline-offset: 5px;
+  }
+
+  .ring-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .work-ring[data-paused] .ring-rotor,
+  .work-ring[data-interacting] .ring-rotor,
+  .ring-stage:focus-within .ring-rotor {
+    animation-play-state: paused;
+  }
+
+  .work-ring[data-dragging] .ring-stage,
+  .work-ring[data-dragging] .ring-card {
+    cursor: grabbing;
+  }
+
+  @media (hover: hover) {
+    .ring-stage:hover .ring-rotor {
+      animation-play-state: paused;
+    }
+  }
+
+  .ring-footer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    font-size: 12px;
+  }
+
+  .ring-toggle {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-brand-200);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .ring-toggle:focus-visible {
+    outline: 2px solid #e6c96e;
+    outline-offset: 3px;
+  }
+
+  @keyframes work-orbit {
+    from { transform: rotateY(var(--drag-y, 0deg)); }
+    to { transform: rotateY(calc(var(--drag-y, 0deg) - 360deg)); }
+  }
+
+  @container (min-width: 700px) {
+    .ring-stage {
+      --card-width: 160px;
+      --radius: 280px;
+      height: 680px;
+      perspective: 1400px;
+    }
+
+    .ring-footer {
+      padding: 20px 28px;
+      font-size: 14px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring-stage { height: auto; padding: 24px; perspective: none; cursor: auto; }
+    .ring-tilt { position: relative; transform: none; }
+    .ring-rotor {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      animation: none;
+    }
+    .ring-card {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      margin: 0;
+      transform: none;
+      cursor: zoom-in;
+    }
+    .ring-card[aria-hidden="true"], .ring-toggle { display: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-work-ring]').forEach((ring) => {
+    const stage = ring.querySelector<HTMLElement>('.ring-stage');
+    const toggle = ring.querySelector<HTMLButtonElement>('.ring-toggle');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let rotation = 0;
+    let tilt = -40;
+    let pointer: { id: number; x: number; y: number; rotation: number; tilt: number; touch: boolean } | null = null;
+    let dragging = false;
+    let suppressClickUntil = 0;
+
+    stage?.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary || event.button !== 0 || reducedMotion.matches || pointer) return;
+      pointer = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        rotation,
+        tilt,
+        touch: event.pointerType === 'touch',
+      };
+      ring.setAttribute('data-interacting', '');
+    });
+
+    stage?.addEventListener('pointermove', (event) => {
+      if (!pointer || event.pointerId !== pointer.id) return;
+      const dx = event.clientX - pointer.x;
+      const dy = event.clientY - pointer.y;
+      // Leave vertical touch gestures to normal page scrolling.
+      const distance = pointer.touch ? Math.abs(dx) : Math.hypot(dx, dy);
+      if (!dragging && distance < 6) return;
+      if (!dragging) {
+        dragging = true;
+        stage.setPointerCapture(event.pointerId);
+        ring.setAttribute('data-dragging', '');
+      }
+      rotation = pointer.rotation + dx * 0.4;
+      tilt = Math.max(-75, Math.min(15, pointer.tilt - dy * 0.25));
+      ring.style.setProperty('--drag-y', `${rotation}deg`);
+      ring.style.setProperty('--tilt-x', `${tilt}deg`);
+    });
+
+    function endDrag(event: PointerEvent) {
+      if (!pointer || event.pointerId !== pointer.id) return;
+      if (dragging) suppressClickUntil = performance.now() + 300;
+      pointer = null;
+      dragging = false;
+      ring.removeAttribute('data-dragging');
+      ring.removeAttribute('data-interacting');
+      if (stage?.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    }
+
+    stage?.addEventListener('pointerup', endDrag);
+    stage?.addEventListener('pointercancel', endDrag);
+    stage?.addEventListener('lostpointercapture', endDrag);
+    stage?.addEventListener('pointerleave', (event) => {
+      if (!dragging) endDrag(event);
+    });
+    stage?.addEventListener('dragstart', (event) => event.preventDefault());
+    stage?.addEventListener('click', (event) => {
+      if (event.detail > 0 && performance.now() < suppressClickUntil) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+
+    toggle?.addEventListener('click', () => {
+      const paused = ring.toggleAttribute('data-paused');
+      toggle.setAttribute('aria-pressed', String(paused));
+      toggle.textContent = paused ? '繼續旋轉' : '暫停旋轉';
+    });
+  });
+</script>

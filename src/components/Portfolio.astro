@@ -1,7 +1,9 @@
 ---
 import { Image } from "astro:assets";
+import MobileWorkRing from "./MobileWorkRing.astro";
+import BrandAds from "./BrandAds.astro";
 
-// 自動抓取 src/assets/works/ 底下三個資料夾的所有檔案
+// 自動抓取 src/assets/works/ 底下各類別的作品
 // 之後只要把新檔案丟進對應資料夾，作品集就會自動顯示，不需修改程式碼。
 const toSorted = (mods) =>
   Object.entries(mods)
@@ -16,9 +18,19 @@ const webImages = toSorted(
     eager: true,
     import: "default",
   })
-);
+).map((item) => ({
+  ...item,
+  title: item.name === "web00-gopeak" ? "網頁設計" : null,
+  href: null,
+}));
 const logoImages = toSorted(
   import.meta.glob("../assets/works/logo/*.{jpg,jpeg,png,webp,svg}", {
+    eager: true,
+    import: "default",
+  })
+);
+const brandImages = toSorted(
+  import.meta.glob("../assets/works/brand-web/*.{jpg,jpeg,png,webp}", {
     eager: true,
     import: "default",
   })
@@ -43,36 +55,38 @@ const videos = videoFiles.map((v, i) => ({
   poster: posterFiles[i]?.src,
 }));
 
-// Figma prototype 輪播清單
-const figmaPrototypes = [
-  "https://embed.figma.com/proto/gTkN7pHX1zH2b8hTuLBfxD/SPORT?node-id=4425-18305&viewport=167%2C121%2C0.5&scaling=scale-down-width&content-scaling=fixed&starting-point-node-id=4425%3A18305&page-id=4425%3A18303&hide-ui=1&embed-host=share",
-  "https://embed.figma.com/proto/0MVNyt8rQYXf3vqhoBrHBp/E-UI-Labiry?node-id=350-513&viewport=928%2C-1103%2C0.25&scaling=scale-down-width&content-scaling=fixed&starting-point-node-id=436%3A2618&page-id=346%3A384&hide-ui=1&embed-host=share",
-  "https://embed.figma.com/proto/kcTH8v03htyMjG1GmFElcK/%E8%A8%AD%E8%A8%88%E4%B8%AD--Copy-?node-id=33443-321&viewport=422%2C114%2C1.14&scaling=scale-down-width&content-scaling=fixed&page-id=33443%3A320&hide-ui=1&embed-host=share",
-];
-
-// 手機版：以截圖呈現（figma01.jpg ↔ 第 1 個 prototype），點擊另開 Figma
+// 手機作品截圖，點擊放大查看
 const figmaImages = toSorted(
   import.meta.glob("../assets/works/figma/*.{jpg,jpeg,png}", {
     eager: true,
     import: "default",
   })
 );
-const figmaMobileItems = figmaPrototypes.map((url, i) => ({
-  link: url.replace("embed.figma.com", "www.figma.com"),
-  img: figmaImages[i]?.src,
+const figmaMobileItems = figmaImages.map((item) => ({
+  img: item.src,
 }));
 
-// 圖片類別（網頁、Logo）
+// 圖片類別（網頁、品牌網頁、Logo）
 const imageCategories = [
   {
     id: "web",
     icon: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
     title: "網頁設計",
     subtitle: "Web Design",
-    desc: "Web／Mobile 產品與品牌官網介面設計，注重 RWD 與使用體驗。",
+    desc: "平台產品與遊戲介面設計，注重資訊層級與操作體驗。",
     items: webImages,
     fit: "cover", // 整頁截圖 → 裁切顯示頂部
     zoomable: true, // 可點擊放大
+  },
+  {
+    id: "brand-web",
+    icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 8h18M9 8v13"/>',
+    title: "品牌網頁設計",
+    subtitle: "Brand Website",
+    desc: "品牌官網、產品展示與企業形象網站。",
+    items: brandImages,
+    fit: "cover",
+    zoomable: true,
   },
   {
     id: "logo",
@@ -95,12 +109,12 @@ const imageCategories = [
       作品集
     </h2>
     <p class="max-w-2xl text-slate-600">
-      精選作品分為網頁設計、Logo 設計與影片三大類別。
+      網頁介面、手機設計、品牌官網、品牌識別與動態設計。
     </p>
   </div>
 
   <div class="flex flex-col gap-20">
-    <!-- 圖片類別（網頁、Logo）-->
+    <!-- 圖片類別（網頁、品牌網頁、Logo）-->
     {
       imageCategories.map((cat) => (
         <div id={cat.id}>
@@ -201,11 +215,12 @@ const imageCategories = [
                       type="button"
                       class="image-trigger group/img relative block aspect-[4/3] w-full cursor-pointer overflow-hidden bg-gradient-to-br from-brand-50 to-brand-100"
                       data-image={item.src.src}
-                      aria-label={`放大檢視 ${cat.title} ${i + 1}`}
+                      aria-label={`放大檢視 ${item.title || `${cat.title} ${i + 1}`}`}
                     >
                       <Image
                         src={item.src}
-                        alt={`${cat.title} ${i + 1}`}
+                        alt={item.title || `${cat.title} ${i + 1}`}
+                        width={cat.id === 'brand-web' ? 800 : undefined}
                         loading="lazy"
                         class="h-full w-full object-cover object-top transition-transform duration-500 group-hover/img:object-bottom"
                       />
@@ -226,9 +241,19 @@ const imageCategories = [
                   )}
                   <div class="flex items-center justify-between gap-2 p-4">
                     <h4 class="text-sm font-semibold text-slate-900 transition-colors group-hover:text-brand-600">
-                      {cat.title} {String(i + 1).padStart(2, "0")}
+                      {item.title || `${cat.title} ${String(i + 1).padStart(2, "0")}`}
                     </h4>
-                    {cat.subtitle ? (
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`開啟 ${item.title} 網站（另開分頁）`}
+                        class="shrink-0 rounded-md bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                      >
+                        開啟網站 ↗
+                      </a>
+                    ) : cat.subtitle ? (
                       <span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
                         {cat.subtitle}
                       </span>
@@ -249,94 +274,22 @@ const imageCategories = [
                       </svg>
                     </span>
                     <div>
-                      <h3 class="text-xl font-bold text-slate-900">Figma</h3>
-                      <p class="text-sm font-medium uppercase tracking-wide text-brand-500">Prototype / Design</p>
+                      <h3 class="text-xl font-bold text-slate-900">手機設計</h3>
                     </div>
                   </div>
-                  <p class="max-w-md text-sm text-slate-500">Figma prototype 與設計連結展示。</p>
+                  <p class="max-w-md text-sm text-slate-500">手機介面設計，點擊查看完整圖片。</p>
                 </div>
 
-                <!-- 手機版：截圖 + 另開 Figma 連結 -->
-                <div class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:hidden">
-                  {figmaMobileItems.map((f, i) => (
-                    <a
-                      href={f.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="relative w-[230px] shrink-0 snap-center overflow-hidden rounded-[1.75rem] border-8 border-slate-900 bg-slate-900 shadow-xl shadow-slate-900/20"
-                    >
-                      {f.img ? (
-                        <Image
-                          src={f.img}
-                          alt={`Figma Prototype ${i + 1}`}
-                          loading="lazy"
-                          class="block w-full rounded-[1.25rem]"
-                        />
-                      ) : null}
-                      <span class="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/75 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
-                        在 Figma 開啟 ↗
-                      </span>
-                    </a>
-                  ))}
-                </div>
+                <MobileWorkRing items={figmaMobileItems} />
 
-                <div class="figma-phone-carousel hidden flex-col items-center gap-6 sm:flex">
-                  <div class="relative w-[300px] sm:w-[340px]">
-                    <div class="relative rounded-[2.75rem] border-[10px] border-slate-900 bg-slate-900 shadow-2xl shadow-slate-900/30">
-                      <div class="relative h-[528px] overflow-hidden rounded-[2rem] bg-white sm:h-[613px]">
-                        {figmaPrototypes.map((src, i) => (
-                          <iframe
-                            src={src}
-                            title={`Figma Prototype ${i + 1}`}
-                            loading="lazy"
-                            class={`figma-slide absolute inset-0 h-full w-full transition-opacity duration-300 ${i === 0 ? "opacity-100" : "pointer-events-none opacity-0"}`}
-                            style="border:0;"
-                            allowfullscreen
-                          />
-                        ))}
-                        <div class="figma-loading pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/90 opacity-0 transition-opacity duration-300">
-                          <div class="flex flex-col items-center gap-3">
-                            <span class="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-brand-500"></span>
-                            <span class="text-xs font-medium tracking-wider text-slate-400">Loading…</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-5">
-                    <button
-                      type="button"
-                      class="figma-carousel-prev flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-brand-300 hover:text-brand-600"
-                      aria-label="上一個 Prototype"
-                    >
-                      ←
-                    </button>
-                    <div class="flex items-center gap-2">
-                      {figmaPrototypes.map((_, i) => (
-                        <button
-                          type="button"
-                          class={`figma-carousel-dot h-2.5 w-2.5 rounded-full transition-colors ${i === 0 ? "bg-brand-500" : "bg-slate-200 hover:bg-slate-300"}`}
-                          data-index={i}
-                          aria-label={`切換到 Prototype ${i + 1}`}
-                        />
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      class="figma-carousel-next flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-brand-300 hover:text-brand-600"
-                      aria-label="下一個 Prototype"
-                    >
-                      →
-                    </button>
-                  </div>
-                </div>
               </div>
             </>
           )}
         </div>
       ))
     }
+
+    <BrandAds />
 
     <!-- 影片類別 -->
     <div id="video">
@@ -411,7 +364,7 @@ const imageCategories = [
   class="fixed inset-x-0 bottom-0 z-40 px-4 pb-4 hidden sm:hidden"
   style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));"
 >
-  <div class="mx-auto flex max-w-[1220px] items-center justify-between gap-2 rounded-3xl border border-white/20 bg-brand-500/50 px-3 py-3 text-white shadow-2xl shadow-slate-900/10 backdrop-blur-sm">
+  <div class="mx-auto flex max-w-[1220px] items-center justify-between gap-1 rounded-3xl border border-white/20 bg-brand-500/50 px-2 py-3 text-white shadow-2xl shadow-slate-900/10 backdrop-blur-sm">
     <button
       type="button"
       data-target="web"
@@ -426,7 +379,15 @@ const imageCategories = [
       class="portfolio-nav-btn flex-1 rounded-2xl border border-transparent bg-white/10 px-3 py-2 text-xs font-semibold uppercase tracking-[0.24em] transition-colors duration-200"
       aria-pressed="false"
     >
-      Figma
+      手機
+    </button>
+    <button
+      type="button"
+      data-target="brand-web"
+      class="portfolio-nav-btn flex-1 rounded-2xl border border-transparent bg-white/10 px-2 py-2 text-xs font-semibold transition-colors duration-200"
+      aria-pressed="false"
+    >
+      品牌
     </button>
     <button
       type="button"
@@ -524,6 +485,21 @@ const imageCategories = [
   </div>
 </div>
 
+<style>
+  @media (min-width: 1024px) {
+    #image-lightbox[data-fit="viewport"] {
+      overflow-y: hidden;
+    }
+
+    #image-lightbox[data-fit="viewport"] #image-lightbox-img {
+      width: auto;
+      max-width: 100%;
+      height: calc(100dvh - 104px);
+      object-fit: contain;
+    }
+  }
+</style>
+
 <!-- 影片燈箱 Lightbox -->
 <div
   id="video-lightbox"
@@ -607,88 +583,6 @@ const imageCategories = [
     startAutoplay();
   }
 
-  // Figma 手機輪播
-  const figmaCarousel = document.querySelector('.figma-phone-carousel');
-  if (figmaCarousel) {
-    const slides = figmaCarousel.querySelectorAll<HTMLIFrameElement>('.figma-slide');
-    const dots = figmaCarousel.querySelectorAll<HTMLButtonElement>('.figma-carousel-dot');
-    const loadingOverlay = figmaCarousel.querySelector('.figma-loading');
-    const slideLoaded = new Array(slides.length).fill(false);
-    let figmaIndex = 0;
-    let loadingHideTimer: number | undefined;
-
-    function setLoading(visible: boolean) {
-      loadingOverlay?.classList.toggle('opacity-0', !visible);
-      loadingOverlay?.classList.toggle('opacity-100', visible);
-    }
-
-    slides.forEach((slide, i) => {
-      slide.addEventListener('load', () => {
-        slideLoaded[i] = true;
-        if (i === figmaIndex) setLoading(false);
-      });
-    });
-
-    // 首個 prototype 載入前先顯示 loading
-    if (!slideLoaded[0]) setLoading(true);
-
-    function showFigmaSlide(index: number) {
-      figmaIndex = (index + slides.length) % slides.length;
-      slides.forEach((slide, i) => {
-        slide.classList.toggle('opacity-100', i === figmaIndex);
-        slide.classList.toggle('opacity-0', i !== figmaIndex);
-        slide.classList.toggle('pointer-events-none', i !== figmaIndex);
-      });
-      dots.forEach((dot, i) => {
-        dot.classList.toggle('bg-brand-500', i === figmaIndex);
-        dot.classList.toggle('bg-slate-200', i !== figmaIndex);
-      });
-
-      // 切換時顯示 loading：已載入的短暫過場，未載入的等 load 事件
-      clearTimeout(loadingHideTimer);
-      setLoading(true);
-      if (slideLoaded[figmaIndex]) {
-        loadingHideTimer = window.setTimeout(() => setLoading(false), 400);
-      }
-    }
-
-    // 自動輪播：8 秒切換，滑鼠移入（操作 prototype）時暫停
-    let figmaAutoplayTimer: number | undefined;
-    let figmaHovered = false;
-
-    function startFigmaAutoplay() {
-      clearInterval(figmaAutoplayTimer);
-      figmaAutoplayTimer = window.setInterval(() => {
-        if (figmaHovered) return;
-        showFigmaSlide(figmaIndex + 1);
-      }, 8000);
-    }
-
-    figmaCarousel.addEventListener('mouseenter', () => {
-      figmaHovered = true;
-    });
-    figmaCarousel.addEventListener('mouseleave', () => {
-      figmaHovered = false;
-    });
-
-    figmaCarousel.querySelector('.figma-carousel-prev')?.addEventListener('click', () => {
-      showFigmaSlide(figmaIndex - 1);
-      startFigmaAutoplay();
-    });
-    figmaCarousel.querySelector('.figma-carousel-next')?.addEventListener('click', () => {
-      showFigmaSlide(figmaIndex + 1);
-      startFigmaAutoplay();
-    });
-    dots.forEach((dot) => {
-      dot.addEventListener('click', () => {
-        showFigmaSlide(Number(dot.dataset.index || 0));
-        startFigmaAutoplay();
-      });
-    });
-
-    startFigmaAutoplay();
-  }
-
   // 影片燈箱
   const lightbox = document.getElementById("video-lightbox");
   const player = document.getElementById("video-lightbox-player") as HTMLVideoElement | null;
@@ -730,8 +624,9 @@ const imageCategories = [
   const imgEl = document.getElementById("image-lightbox-img") as HTMLImageElement | null;
   const imgCloseBtn = document.getElementById("image-lightbox-close");
 
-  function openImageLightbox(src: string) {
+  function openImageLightbox(src: string, fit = "scroll") {
     if (!imgLightbox || !imgEl) return;
+    imgLightbox.dataset.fit = fit;
     imgEl.src = src;
     imgLightbox.scrollTop = 0;
     imgLightbox.classList.remove("hidden");
@@ -748,7 +643,7 @@ const imageCategories = [
   document.querySelectorAll<HTMLButtonElement>(".image-trigger").forEach((btn) => {
     btn.addEventListener("click", () => {
       const src = btn.getAttribute("data-image");
-      if (src) openImageLightbox(src);
+      if (src) openImageLightbox(src, btn.dataset.imageFit);
     });
   });
 

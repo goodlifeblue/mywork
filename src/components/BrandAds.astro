@@ -1,0 +1,131 @@
+---
+import { Image } from "astro:assets";
+
+const ads = Object.entries(
+  import.meta.glob("../assets/works/brand-ads/*.{jpg,jpeg,png,webp}", {
+    eager: true,
+    import: "default",
+  })
+).sort(([a], [b]) => a.localeCompare(b));
+---
+
+<section id="brand-ads" data-ad-marquee>
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-4">
+    <div class="flex items-center gap-3">
+      <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 11 18-5v12L3 14v-3ZM7 15l2 6h4l-2-5M21 6V3" />
+        </svg>
+      </span>
+      <h3 class="text-xl font-bold text-slate-900">品牌廣告</h3>
+    </div>
+    <p class="text-sm text-slate-500">品牌活動、商品促銷與社群廣告設計。</p>
+  </div>
+
+  <div class="ad-viewport" aria-label="品牌廣告作品跑馬燈">
+    <div class="ad-track" style={`--duration: ${ads.length * 5}s`}>
+      {[0, 1].map((copy) => (
+        <div class="ad-group" aria-hidden={copy ? "true" : undefined}>
+          {ads.map(([, image], i) => (
+            <button
+              type="button"
+              class="ad-card image-trigger"
+              style={`aspect-ratio: ${image.width} / ${image.height}`}
+              data-image={image.src}
+              data-image-fit="viewport"
+              aria-label={`放大檢視品牌廣告 ${i + 1}`}
+              tabindex={copy ? -1 : 0}
+            >
+              <Image
+                src={image}
+                alt={copy ? "" : `品牌廣告設計 ${i + 1}`}
+                widths={[300, 600]}
+                sizes={`${Math.round(250 * image.width / image.height)}px`}
+                loading="lazy"
+                draggable="false"
+              />
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="mt-4 flex items-center justify-between gap-3 text-xs text-brand-700">
+    <p>點擊作品，放大查看</p>
+    <button type="button" class="ad-toggle min-h-11 rounded-full border border-brand-200 px-4 py-2" aria-pressed="false">暫停播放</button>
+  </div>
+</section>
+
+<style>
+  .ad-viewport {
+    height: 250px;
+    overflow: hidden;
+  }
+
+  .ad-track {
+    display: flex;
+    width: max-content;
+    height: 250px;
+    animation: ads-scroll var(--duration) linear infinite;
+  }
+
+  .ad-group {
+    display: flex;
+    flex-shrink: 0;
+    height: 250px;
+    gap: 16px;
+    padding-right: 16px;
+  }
+
+  .ad-card {
+    display: block;
+    flex: none;
+    height: 250px;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 12px;
+    cursor: zoom-in;
+  }
+
+  .ad-card img {
+    display: block;
+    width: 100%;
+    height: 250px;
+    object-fit: contain;
+  }
+
+  .ad-card:focus-visible {
+    outline: 3px solid var(--color-brand-600);
+    outline-offset: -3px;
+  }
+
+  [data-paused] .ad-track,
+  .ad-viewport:focus-within .ad-track {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    .ad-viewport:hover .ad-track { animation-play-state: paused; }
+  }
+
+  @keyframes ads-scroll {
+    to { transform: translateX(-50%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ad-viewport { overflow-x: auto; }
+    .ad-track { animation: none; }
+    .ad-group[aria-hidden="true"], .ad-toggle { display: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ad-marquee]').forEach((marquee) => {
+    const toggle = marquee.querySelector<HTMLButtonElement>('.ad-toggle');
+    toggle?.addEventListener('click', () => {
+      const paused = marquee.toggleAttribute('data-paused');
+      toggle.setAttribute('aria-pressed', String(paused));
+      toggle.textContent = paused ? '繼續播放' : '暫停播放';
+    });
+  });
+</script>
